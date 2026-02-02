@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>L9 總複習 - 闖關大挑戰</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: "Microsoft JhengHei", "Heiti TC", sans-serif; background-color: #f0f9ff; user-select: none; }
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .heart-beat { animation: heartBeat 1.2s infinite; }
+        @keyframes heartBeat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+
+        .shake { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shake { 10%, 90% { transform: translate3d(-1px, 0, 0); } 20%, 80% { transform: translate3d(2px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-4px, 0, 0); } 40%, 60% { transform: translate3d(4px, 0, 0); } }
+
+        .pop-in { animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes popIn { 0% { opacity: 0; transform: scale(0.5); } 100% { opacity: 1; transform: scale(1); } }
+
+        /* Custom Scrollbar for Reading Section */
+        .reading-scroll::-webkit-scrollbar { width: 8px; }
+        .reading-scroll::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        .reading-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .reading-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- 題目資料 (保持不變) ---
+        const rawData = {
+            vocab: [
+                { id: "v1", question: "這次的考試______太難了，全班竟然只有三個人及格。", options: ["答案", "題目", "筆記", "教材"], answer: 1, explanation: "題目 (Questions) 太難了。" },
+                { id: "v2", question: "父母不應該給孩子太大的______，要讓他們快樂地學習。", options: ["負擔", "貢獻", "成果", "成就"], answer: 0, explanation: "負擔 (Burden/Pressure)。" },
+                { id: "v3", question: "為了______學生獨立思考的能力，老師常讓大家分組討論。", options: ["解釋", "錄取", "培養", "達成"], answer: 2, explanation: "培養 (Cultivate/Develop) 能力。" },
+                { id: "v4", question: "他對公司的這項新______感到很不滿，決定向主管反應。", options: ["社會", "制度", "重心", "水準"], answer: 1, explanation: "制度 (System/Policy)。" },
+                { id: "v5", question: "你如果不明白這題的意思，可以舉手向老師______。", options: ["罵", "警告", "吵", "請教"], answer: 3, explanation: "請教 (Ask for advice politely)。" },
+                { id: "v6", question: "小王做事非常細心，這份工作的主管由他來______是最合適的。", options: ["擔任", "代替", "減少", "缺乏"], answer: 0, explanation: "擔任 (Serve as/Hold the post of)。" },
+                { id: "v7", question: "經過三年的努力，他終於考上了______的大學。", options: ["合理", "特殊", "理想", "安心"], answer: 2, explanation: "理想 (Ideal)。" },
+                { id: "v8", question: "這次的展覽展示了學生們一整學期的學習______。", options: ["考卷", "成果", "本子", "便條"], answer: 1, explanation: "成果 (Achievement/Result)。" },
+                { id: "v9", question: "你只要準備好基本的行李就好，這趟旅行______太多東西。", options: ["用不著", "看不起", "受不了", "對不起"], answer: 0, explanation: "用不著 (No need to use)。" },
+                { id: "v10", question: "這位教授在科學領域有很大的______，獲得了國家的獎項。", options: ["測驗", "貢獻", "缺少", "吸收"], answer: 1, explanation: "貢獻 (Contribution)。" }
+            ],
+            grammar: [
+                { id: "g1", question: "他喝了太多酒，睡了一整天才醒______。", options: ["起來", "下去", "過來", "出來"], answer: 2, explanation: "醒過來 (Wake up/Recover consciousness)。" },
+                { id: "g2", question: "天氣這麼冷，你穿得這麼少，______不感冒，______身體變好了，真奇怪。", options: ["既然...就...", "不但...反而...", "就算...才...", "怎麼...才..."], answer: 1, explanation: "不但...反而... (Not only... but on the contrary...)。" },
+                { id: "g3", question: "我喜歡吃水果，______台灣的芒果，香甜又好吃。", options: ["尤其是", "甚至", "於是", "總是"], answer: 0, explanation: "尤其是 (Especially)。" },
+                { id: "g4", question: "為了環保，我們應該______自備購物袋______塑膠袋。", options: ["拿...把...", "以...代替...", "連...都...", "既...又..."], answer: 1, explanation: "以...代替... (Use... to replace...)。" },
+                { id: "g5", question: "這麼好的電腦，我現在可______，等以後再說吧。", options: ["用得起", "用得到", "用得著", "用不著"], answer: 3, explanation: "用不著 (No need/Will not use)。" }
+            ],
+            scramble: [
+                { id: "s1", segments: ["幫忙，", "反而", "把事情", "沒", "他", "不但", "弄得", "更糟"], correct: ["他", "不但", "沒", "幫忙，", "反而", "把事情", "弄得", "更糟"], fullSentence: "他不但沒幫忙，反而把事情弄得更糟。" },
+                { id: "s2", segments: ["重心", "放", "應該", "課業", "學生", "在", "把", "上", "嗎？"], correct: ["學生", "應該", "把", "重心", "放", "在", "課業", "上", "嗎？"], fullSentence: "學生應該把重心放在課業上嗎？" },
+                { id: "s3", segments: ["缺乏", "這個", "自信", "剛", "似乎", "的", "入學", "新生", "有點"], correct: ["這個", "剛", "入學", "的", "新生", "似乎", "有點", "缺乏", "自信"], fullSentence: "這個剛入學的新生似乎有點缺乏自信。" },
+                { id: "s4", segments: ["為了", "減少", "垃圾", "以", "，我們", "內用", "外帶", "代替"], correct: ["為了", "減少", "垃圾", "，我們", "以", "內用", "代替", "外帶"], fullSentence: "為了減少垃圾，我們以內用代替外帶。" },
+                { id: "s5", segments: ["昏過去", "醒", "終於", "剛剛", "的", "過來", "病人", "了"], correct: ["剛剛", "昏過去", "的", "病人", "終於", "醒", "過來", "了"], fullSentence: "剛剛昏過去的病人終於醒過來了。" }
+            ],
+            reading: {
+                article: [
+                    "在傳統的觀念裡，許多家長認為孩子唯一的任務就是讀書，將來考上好的高中，再進入名牌大學，最後拿到博士學位，這才是最大的成就。因此，不少學生從小就背著沉重的考卷和教材，每天在學校和補習班之間奔波。",
+                    "然而，這樣的升學主義制度，往往讓學生感到壓力很大，甚至對學習產生不滿。其實，每個孩子都有不同的特長。有的孩子對外文感興趣，有的則在運動或藝術方面有天分。",
+                    "教育專家建議，父母應該調整心態，不要只看分數及格不及格，而應該多觀察孩子的興趣。父母可以試著以鼓勵代替責罵，讓孩子能安心地探索自己的未來。如果能減輕孩子的心理負擔，讓他們適度地放輕鬆，學習的成果說不定會比逼著他們讀書還要好。尤其是當孩子遇到挫折時，家長的解釋與陪伴，比什麼都重要。"
+                ],
+                questions: [
+                    { id: "r1", question: "根據文章，傳統家長通常認為什麼才是孩子的成就？", options: ["賺很多錢", "身體健康", "擁有高學歷", "幫助別人"], answer: 2, explanation: "文中提到：考上好的高中...進入名牌大學...拿到博士學位。" },
+                    { id: "r2", question: "文章中提到，學生為什麼會感到壓力很大？", options: ["因為家長不關心他們", "因為升學制度和沉重的課業", "因為學校沒有補習班", "因為沒有朋友"], answer: 1, explanation: "文中提到：升學主義制度，往往讓學生感到壓力很大。" },
+                    { id: "r3", question: "作者對父母的建議是什麼？", options: ["應該嚴格地罵孩子", "應該要求孩子每科都考一百分", "應該多觀察並鼓勵孩子", "應該讓孩子去工作"], answer: 2, explanation: "文中提到：應該多觀察孩子的興趣...以鼓勵代替責罵。" },
+                    { id: "r4", question: "根據文章，如果能減輕孩子的負擔，可能會有什麼結果？", options: ["學習成果反而變好", "孩子會變得很懶惰", "孩子會不想去學校", "家長會變得更生氣"], answer: 0, explanation: "文中提到：學習的成果說不定會比逼著他們讀書還要好。" },
+                    { id: "r5", question: "文中「以鼓勵代替責罵」的意思是什麼？", options: ["先鼓勵孩子，然後再罵他", "用鼓勵的方式，不要用罵的方式", "為了鼓勵孩子，所以要罵他", "鼓勵和責罵都很重要"], answer: 1, explanation: "以A代替B，意思是用A，不用B。" }
+                ]
+            }
+        };
+
+        // --- 扁平化題目結構 ---
+        const gameQuestions = [
+            ...rawData.vocab.map(q => ({ ...q, type: 'vocab', category: '生詞選擇' })),
+            ...rawData.grammar.map(q => ({ ...q, type: 'grammar', category: '語法選擇' })),
+            ...rawData.scramble.map(q => ({ ...q, type: 'scramble', category: '重組句子' })),
+            ...rawData.reading.questions.map(q => ({ ...q, type: 'reading', category: '閱讀測驗', article: rawData.reading.article }))
+        ];
+
+        const TOTAL_HEARTS = 5;
+        const FINAL_COMMENTS = [
+            "太神啦！L9 已經完全難不倒你了！",
+            "表現優異！你的中文程度突飛猛進！",
+            "恭喜通關！繼續保持這份熱情！",
+            "做得好！下次試試看不扣血通關！",
+            "真是太厲害了，可以當老師了！"
+        ];
+
+        // --- Components ---
+
+        const StartScreen = ({ onStart }) => {
+            const [name, setName] = useState("");
+            
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if (name.trim()) onStart(name);
+            };
+
+            return (
+                <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-indigo-500 to-purple-600 p-4">
+                    <div className="bg-white p-8 rounded-2xl shadow-2xl max-w-md w-full text-center pop-in">
+                        <div className="text-6xl mb-4">🏫</div>
+                        <h1 className="text-3xl font-bold text-gray-800 mb-2">L9 總複習大挑戰</h1>
+                        <p className="text-gray-500 mb-8">準備好測試你的中文實力了嗎？<br/>小心！答錯會扣除愛心喔！</p>
+                        
+                        <form onSubmit={handleSubmit} className="space-y-4">
+                            <div>
+                                <input
+                                    type="text"
+                                    placeholder="請輸入你的名字"
+                                    className="w-full px-4 py-3 border-2 border-indigo-100 rounded-xl focus:border-indigo-500 focus:outline-none text-lg text-center"
+                                    value={name}
+                                    onChange={(e) => setName(e.target.value)}
+                                    maxLength={10}
+                                    autoFocus
+                                />
+                            </div>
+                            <button
+                                type="submit"
+                                disabled={!name.trim()}
+                                className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-300 text-white font-bold py-3 px-6 rounded-xl transition-all transform hover:scale-105 shadow-lg"
+                            >
+                                開始挑戰
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            );
+        };
+
+        const GameHeader = ({ name, hearts, current, total, category }) => (
+            <div className="bg-white shadow-sm border-b sticky top-0 z-10 px-4 py-3">
+                <div className="max-w-4xl mx-auto flex justify-between items-center">
+                    <div className="flex items-center gap-3">
+                        <div className="bg-indigo-100 text-indigo-700 px-3 py-1 rounded-lg font-bold text-sm">
+                            {name}
+                        </div>
+                        <div className="hidden sm:block text-sm text-gray-500 font-medium">
+                            {category} ({current + 1}/{total})
+                        </div>
+                    </div>
+                    
+                    <div className="flex items-center gap-1">
+                        {[...Array(TOTAL_HEARTS)].map((_, i) => (
+                            <span key={i} className={`text-2xl transition-all ${i < hearts ? 'text-red-500 heart-beat' : 'text-gray-200 grayscale'}`}>
+                                ❤️
+                            </span>
+                        ))}
+                    </div>
+                </div>
+                {/* Progress Bar */}
+                <div className="absolute bottom-0 left-0 w-full h-1 bg-gray-100">
+                    <div 
+                        className="h-full bg-green-500 transition-all duration-300"
+                        style={{ width: `${((current + 1) / total) * 100}%` }}
+                    />
+                </div>
+            </div>
+        );
+
+        const QuestionCard = ({ question, onCheck, onNext, isLast }) => {
+            const [selected, setSelected] = useState(null);
+            const [scrambleOrder, setScrambleOrder] = useState([]);
+            const [scramblePool, setScramblePool] = useState([]);
+            const [showFeedback, setShowFeedback] = useState(false);
+            const [isCorrect, setIsCorrect] = useState(false);
+
+            // Initialize Scramble Pool when question changes
+            useEffect(() => {
+                if (question.type === 'scramble') {
+                    setScrambleOrder([]);
+                    setScramblePool(question.segments.map((text, i) => ({ id: i, text })));
+                }
+                setSelected(null);
+                setShowFeedback(false);
+            }, [question]);
+
+            const handleChoiceSelect = (idx) => {
+                if (showFeedback) return;
+                const correct = idx === question.answer;
+                setSelected(idx);
+                setIsCorrect(correct);
+                setShowFeedback(true);
+                onCheck(correct);
+            };
+
+            const handleScrambleCheck = () => {
+                if (showFeedback) return;
+                const currentStr = scrambleOrder.map(i => i.text).join('');
+                const correctStr = question.correct.join('');
+                const match = JSON.stringify(scrambleOrder.map(i => i.text)) === JSON.stringify(question.correct);
+                
+                setIsCorrect(match);
+                setShowFeedback(true);
+                onCheck(match);
+            };
+
+            const renderScramble = () => (
+                <div className="mt-4">
+                    <div className="min-h-[60px] p-4 bg-gray-50 border-2 border-dashed border-gray-300 rounded-xl mb-4 flex flex-wrap gap-2">
+                        {scrambleOrder.length === 0 && <span className="text-gray-400 text-sm py-2">請點擊下方詞彙排列句子...</span>}
+                        {scrambleOrder.map((item) => (
+                            <button key={item.id} onClick={() => !showFeedback && setScrambleOrder(scrambleOrder.filter(x => x.id !== item.id)) || !showFeedback && setScramblePool([...scramblePool, item])}
+                                className="bg-white border shadow-sm px-3 py-2 rounded hover:bg-red-50 text-gray-800 animate-in fade-in zoom-in duration-200">
+                                {item.text}
+                            </button>
+                        ))}
+                    </div>
+                    <div className="flex flex-wrap gap-2 mb-6">
+                        {scramblePool.map((item) => (
+                            <button key={item.id} onClick={() => !showFeedback && setScrambleOrder([...scrambleOrder, item]) || !showFeedback && setScramblePool(scramblePool.filter(x => x.id !== item.id))}
+                                className="bg-indigo-50 border border-indigo-200 text-indigo-700 px-3 py-2 rounded hover:bg-indigo-100 transition-all active:scale-95">
+                                {item.text}
+                            </button>
+                        ))}
+                    </div>
+                    <button onClick={handleScrambleCheck} disabled={showFeedback || scramblePool.length > 0}
+                        className="w-full py-3 bg-indigo-600 text-white rounded-xl font-bold shadow-md hover:bg-indigo-700 disabled:bg-gray-300 disabled:shadow-none transition-all">
+                        提交答案
+                    </button>
+                </div>
+            );
+
+            return (
+                <div className="max-w-2xl mx-auto mt-8 p-4">
+                    <div className={`bg-white rounded-2xl shadow-lg border p-6 md:p-8 transition-all ${showFeedback && !isCorrect ? 'shake border-red-300' : 'border-gray-100'}`}>
+                        {/* 閱讀測驗文章區塊 */}
+                        {question.type === 'reading' && (
+                            <div className="mb-6 p-4 bg-amber-50 rounded-xl border border-amber-100 text-sm text-gray-700 leading-relaxed max-h-48 overflow-y-auto reading-scroll shadow-inner">
+                                <h4 className="font-bold text-amber-800 mb-2 sticky top-0 bg-amber-50 pb-1">📄 閱讀文章：</h4>
+                                {question.article.map((p, i) => <p key={i} className="mb-2 indent-6">{p}</p>)}
+                            </div>
+                        )}
+
+                        {/* 題目類別標籤 */}
+                        <div className="inline-block px-3 py-1 bg-gray-100 text-gray-500 text-xs font-bold rounded-full mb-4">
+                            {question.category}
+                        </div>
+
+                        {/* 題目本體 */}
+                        <h2 className="text-xl font-bold text-gray-800 mb-6 leading-normal">
+                            {question.question}
+                        </h2>
+
+                        {/* 選項區 */}
+                        {question.type !== 'scramble' ? (
+                            <div className="grid gap-3">
+                                {question.options.map((opt, i) => (
+                                    <button
+                                        key={i}
+                                        onClick={() => handleChoiceSelect(i)}
+                                        disabled={showFeedback}
+                                        className={`
+                                            w-full text-left p-4 rounded-xl border-2 transition-all font-medium flex items-center justify-between
+                                            ${showFeedback 
+                                                ? (i === question.answer 
+                                                    ? 'border-green-500 bg-green-50 text-green-800' 
+                                                    : (i === selected ? 'border-red-500 bg-red-50 text-red-800' : 'border-gray-100 text-gray-400'))
+                                                : 'border-gray-100 hover:border-indigo-400 hover:bg-indigo-50 text-gray-700'
+                                            }
+                                        `}
+                                    >
+                                        <span><span className="opacity-50 mr-2">{String.fromCharCode(65+i)}.</span> {opt}</span>
+                                        {showFeedback && i === question.answer && <span className="text-green-600">✔</span>}
+                                        {showFeedback && i === selected && i !== question.answer && <span className="text-red-600">✘</span>}
+                                    </button>
+                                ))}
+                            </div>
+                        ) : renderScramble()}
+
+                        {/* 解析回饋區 - 修改為顯示按鈕 */}
+                        {showFeedback && (
+                            <div className={`mt-6 p-4 rounded-xl animate-in slide-in-from-top-4 fade-in ${isCorrect ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                                <div className="font-bold flex items-center gap-2 text-lg mb-1">
+                                    {isCorrect ? '🎉 答對了！' : '💥 哎呀，答錯了！'}
+                                </div>
+                                <div className="text-sm opacity-90 pl-1 mb-4">
+                                    {`解析：${question.explanation}`}
+                                </div>
+                                {!isCorrect && <div className="mb-4 text-xs font-bold text-red-600 text-right">已扣除一顆愛心 💔</div>}
+                                
+                                <button 
+                                    onClick={onNext}
+                                    className={`w-full py-3 rounded-lg font-bold text-white shadow-md transition-all hover:scale-[1.02] flex items-center justify-center gap-2
+                                        ${isCorrect ? 'bg-green-600 hover:bg-green-700' : 'bg-indigo-600 hover:bg-indigo-700'}
+                                    `}
+                                >
+                                    {isLast ? (
+                                        <><span>🏆</span> 查看挑戰結果</>
+                                    ) : (
+                                        <><span>➡</span> {isCorrect ? '下一題' : '我知道了，下一題'}</>
+                                    )}
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const GameOverScreen = ({ onRestart }) => (
+            <div className="min-h-[80vh] flex flex-col items-center justify-center p-4">
+                <div className="text-8xl mb-4 animate-bounce">💔</div>
+                <h2 className="text-3xl font-bold text-gray-800 mb-2">愛心用完了！</h2>
+                <p className="text-gray-500 mb-8 text-center">別氣餒，複習一下再挑戰一次吧！</p>
+                <button 
+                    onClick={onRestart}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-xl shadow-lg transition-transform hover:scale-105"
+                >
+                    重新挑戰
+                </button>
+            </div>
+        );
+
+        const CertificateScreen = ({ name, onRestart }) => {
+            const canvasRef = useRef(null);
+            const [comment] = useState(FINAL_COMMENTS[Math.floor(Math.random() * FINAL_COMMENTS.length)]);
+
+            const downloadCertificate = () => {
+                const canvas = canvasRef.current;
+                const link = document.createElement('a');
+                link.download = `L9結業證書_${name}.png`;
+                link.href = canvas.toDataURL();
+                link.click();
+            };
+
+            useEffect(() => {
+                const canvas = canvasRef.current;
+                const ctx = canvas.getContext('2d');
+                const width = canvas.width;
+                const height = canvas.height;
+
+                // Background
+                ctx.fillStyle = "#fff";
+                ctx.fillRect(0, 0, width, height);
+
+                // Border
+                ctx.strokeStyle = "#4f46e5";
+                ctx.lineWidth = 20;
+                ctx.strokeRect(10, 10, width - 20, height - 20);
+                
+                // Inner Border
+                ctx.strokeStyle = "#e0e7ff";
+                ctx.lineWidth = 5;
+                ctx.strokeRect(35, 35, width - 70, height - 70);
+
+                // Title
+                ctx.font = "bold 48px 'Microsoft JhengHei'";
+                ctx.fillStyle = "#1e1b4b";
+                ctx.textAlign = "center";
+                ctx.fillText("L9 總複習 通關證書", width / 2, 120);
+
+                // Name
+                ctx.font = "bold 64px 'Microsoft JhengHei'";
+                ctx.fillStyle = "#4338ca";
+                ctx.fillText(name, width / 2, 240);
+
+                // Text
+                ctx.font = "24px 'Microsoft JhengHei'";
+                ctx.fillStyle = "#4b5563";
+                ctx.fillText("恭喜您成功通過 L9 總複習的所有考驗！", width / 2, 320);
+                ctx.fillText(`評語：${comment}`, width / 2, 370);
+
+                // Date
+                const date = new Date().toLocaleDateString('zh-TW');
+                ctx.font = "18px Arial";
+                ctx.fillStyle = "#9ca3af";
+                ctx.fillText(`Date: ${date}`, width / 2, 450);
+
+                // Stamp
+                ctx.font = "bold 80px Arial";
+                ctx.fillStyle = "rgba(239, 68, 68, 0.2)";
+                ctx.save();
+                ctx.translate(width - 150, height - 100);
+                ctx.rotate(-0.3);
+                ctx.fillText("PASS", 0, 0);
+                ctx.restore();
+
+            }, [name, comment]);
+
+            return (
+                <div className="flex flex-col items-center justify-center p-4 min-h-screen">
+                    <h2 className="text-3xl font-bold text-indigo-800 mb-2">🎉 恭喜通關！</h2>
+                    <p className="text-gray-600 mb-6 text-center">{comment}</p>
+                    
+                    <div className="bg-white p-2 rounded-xl shadow-xl mb-6 overflow-hidden">
+                        <canvas 
+                            ref={canvasRef} 
+                            width={800} 
+                            height={500} 
+                            className="max-w-full h-auto rounded-lg border border-gray-100"
+                        />
+                    </div>
+
+                    <div className="flex gap-4">
+                        <button 
+                            onClick={downloadCertificate}
+                            className="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-xl shadow-lg transition-transform hover:scale-105 flex items-center gap-2"
+                        >
+                            <span>📥</span> 下載證書
+                        </button>
+                        <button 
+                            onClick={onRestart}
+                            className="bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-6 rounded-xl shadow-lg transition-transform hover:scale-105"
+                        >
+                            重新開始
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- Main Game Logic ---
+
+        const Game = () => {
+            const [gameState, setGameState] = useState('MENU'); // MENU, PLAYING, GAMEOVER, VICTORY
+            const [userName, setUserName] = useState('');
+            const [hearts, setHearts] = useState(TOTAL_HEARTS);
+            const [qIndex, setQIndex] = useState(0);
+
+            const startGame = (name) => {
+                setUserName(name);
+                setHearts(TOTAL_HEARTS);
+                setQIndex(0);
+                setGameState('PLAYING');
+            };
+
+            const handleAnswerCheck = (isCorrect) => {
+                if (!isCorrect) {
+                    setHearts(prev => {
+                        const newHearts = prev - 1;
+                        if (newHearts <= 0) {
+                            setGameState('GAMEOVER');
+                        }
+                        return newHearts;
+                    });
+                }
+            };
+
+            const handleNextQuestion = () => {
+                 if (qIndex + 1 >= gameQuestions.length) {
+                    setGameState('VICTORY');
+                } else {
+                    setQIndex(prev => prev + 1);
+                }
+            };
+
+            const restartGame = () => {
+                setGameState('MENU');
+                setHearts(TOTAL_HEARTS);
+                setQIndex(0);
+            };
+
+            return (
+                <div className="min-h-screen">
+                    {gameState === 'MENU' && <StartScreen onStart={startGame} />}
+                    
+                    {gameState === 'PLAYING' && (
+                        <>
+                            <GameHeader 
+                                name={userName} 
+                                hearts={hearts} 
+                                current={qIndex} 
+                                total={gameQuestions.length} 
+                                category={gameQuestions[qIndex].category}
+                            />
+                            <div className="fade-in" key={qIndex}>
+                                <QuestionCard 
+                                    question={gameQuestions[qIndex]} 
+                                    onCheck={handleAnswerCheck}
+                                    onNext={handleNextQuestion}
+                                    isLast={qIndex === gameQuestions.length - 1}
+                                />
+                            </div>
+                        </>
+                    )}
+
+                    {gameState === 'GAMEOVER' && <GameOverScreen onRestart={restartGame} />}
+                    
+                    {gameState === 'VICTORY' && <CertificateScreen name={userName} onRestart={restartGame} />}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<Game />);
+    </script>
+</body>
+</html>
